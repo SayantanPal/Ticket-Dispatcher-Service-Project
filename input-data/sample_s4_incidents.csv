@@ -1,0 +1,21 @@
+incident_id,title,description,priority,category,module,status,created_date,customer_id,complexity
+INC001,Purchase Order Creation Error,Unable to create purchase orders in MM module. System throws error ME21N transaction not responding,High,Technical,MM,Open,2024-01-15,CUST001,Medium
+INC002,Financial Posting Blocked,GL account posting is blocked in FI module. Error FB01 - Account 400000 is blocked for posting,Critical,Functional,FI,Open,2024-01-16,CUST002,High
+INC003,Sales Order Processing Slow,VA01 transaction extremely slow when creating sales orders. Takes 5+ minutes to save,Medium,Performance,SD,Open,2024-01-17,CUST003,Medium
+INC004,Production Planning Issue,MRP run failing in PP module. Error in MD02 - Material master data inconsistent,High,Functional,PP,Open,2024-01-18,CUST001,High
+INC005,User Authorization Problem,Users cannot access T-code SM30 for table maintenance. Authorization object S_TABU_DIS missing,Medium,Security,BASIS,Open,2024-01-19,CUST004,Low
+INC006,Custom Report Performance,Custom ABAP report ZFIN_001 running for hours. Memory consumption very high,High,Development,ABAP,Open,2024-01-20,CUST002,High
+INC007,Payroll Calculation Error,HR payroll run showing incorrect tax calculations. Infotype 0008 data seems corrupted,Critical,Functional,HR,Open,2024-01-21,CUST005,High
+INC008,Interface Data Transfer,EDI interface not transferring sales data to external system. IDOC status showing error,Medium,Integration,BASIS,Open,2024-01-22,CUST003,Medium
+INC009,Asset Depreciation Wrong,Fixed asset depreciation calculation incorrect in FI-AA. Depreciation key seems misconfigured,High,Functional,FI,Open,2024-01-23,CUST001,Medium
+INC010,Inventory Management Issue,Stock levels not updating correctly in MM-IM. Physical inventory shows discrepancies,Medium,Functional,MM,Open,2024-01-24,CUST004,Medium
+INC011,Workflow Approval Stuck,Purchase requisition workflow stuck at manager approval step. Work item not reaching approver,High,Workflow,BASIS,Open,2024-01-25,CUST002,Low
+INC012,Crystal Reports Not Loading,Crystal Reports integration failing. Reports not displaying data from SAP tables,Medium,Reporting,BASIS,Open,2024-01-26,CUST005,Medium
+INC013,Cost Center Allocation,Cost center allocation in CO module showing wrong percentages. Settlement rule configuration issue,High,Functional,CO,Open,2024-01-27,CUST003,Medium
+INC014,Transport Request Failed,Transport request failed to import in production. Objects showing syntax errors,Critical,Development,BASIS,Open,2024-01-28,CUST001,High
+INC015,Mobile App Connectivity,SAP Mobile app cannot connect to backend system. RFC connection showing timeout errors,Medium,Mobile,BASIS,Open,2024-01-29,CUST004,Medium
+INC016,Batch Job Scheduling,Background job for invoice processing not running automatically. Job scheduling seems broken,High,System,BASIS,Open,2024-01-30,CUST002,Low
+INC017,Database Performance,Database queries running very slow. Table BSEG showing performance issues during month-end,Critical,Database,BASIS,Open,2024-01-31,CUST005,High
+INC018,Vendor Master Data,Vendor master data synchronization failing between systems. Duplicate vendor records created,Medium,Master Data,MM,Open,2024-02-01,CUST003,Medium
+INC019,Tax Configuration Error,Tax calculation showing wrong rates for specific regions. Tax procedure configuration needs review,High,Configuration,FI,Open,2024-02-02,CUST001,Medium
+INC020,BW Data Loading,Business Warehouse data loading process failing. Delta loads not processing correctly,High,Analytics,BW,Open,2024-02-03,CUST004,High

@@ -1,0 +1,107 @@
+Rule enforcement baked into matching and orchestration
+
+- Only open tickets; sort by highest priority first.
+- Require expert availability.
+- Prefer primary expertise match; allow secondary only if no primary match exists.
+- Use specialization keyword/semantic match against ticket title/description for tie-breaking.
+- Assign complex tickets to higher-experienced experts; simpler tickets to less experienced.
+- Never exceed max_concurrent_tickets for any expert; consult current assignments.
+- Always persist a reason when creating assignments.
+
+
+Matching and validation tools (server-side logic enforcing dispatcher rules)
+
+- match_ticket_to_expert
+
+  - Purpose: Compute best expert for a ticket using rule set: availability; open-only; priority ordering; primary expertise first then secondary; specialization keyword match; experience vs complexity; respect max_concurrent_tickets.
+  - REST used internally: GET /tickets/{ticket_id}, GET /experts?availability=true, GET /experts/{expert_id}, GET /assignments?expert_id=...
+  - Inputs: { ticket_id: number, strategy?: "strict"|"balanced"|"secondary_allowed" }
+  - Output: { expert_id, score, reason, checks: { availability: true, open_status: true, priority_rank: number, primary_expertise_match: boolean, secondary_expertise_match: boolean, specialization_match: boolean, experience_sufficient: boolean, capacity_available: boolean }, evidence: { matched_fields: [...], keywords: [...] } }
+
+- validate_assignment_rules
+
+  - Purpose: Preflight validation that an intended assignment complies with all rules before committing.
+  - REST used internally: GET /tickets/{ticket_id}, GET /experts/{expert_id}, GET /assignments?expert_id=...
+  - Inputs: { ticket_id: number, expert_id: number }
+  - Output: { allowed: boolean, violations: [{ rule, detail }], reason_hint?: string }
+
+Batch and orchestration tools
+dispatch_incident: Automatically assign best expert to incident
+- auto_dispatch_open_tickets
+
+  - Purpose: End-to-end dispatcher: fetch open tickets, sort by highest priority, match, validate, and assign with reason; supports dry-run.
+  - REST used internally: GET /tickets?status=Open, GET /experts?availability=true, GET /experts/{id}, GET /assignments, POST /assignments
+  - Inputs: { limit?: number, priorities?: ["Critical","High","Medium","Low"], modules?: string[], categories?: string[], strategy?: "strict"|"balanced"|"secondary_allowed", dry_run?: boolean }
+  - Output: { dispatched: [{ ticket_id, expert_id, assignment_id?, reason }], skipped: [{ ticket_id, cause }], stats: { total_open_considered, assigned_count, skipped_count } }
+
+- reassign_ticket
+
+  - Purpose: Reassign a ticket with full validation and updated reason (e.g., capacity changes or better match).
+  - REST used internally: GET /tickets/{ticket_id}, GET /assignments?ticket_id=..., POST /assignments (new assignment entry), optionally PUT /tickets/{ticket_id} for status updates if needed by your API
+  - Inputs: { ticket_id: number, new_expert_id: number, reason: string }
+  - Output: { previous_assignment_id?, new_assignment_id, reason }
+
+
+Audit and reporting tools
+get_workload: Check expert workload and capacity
+check_expert_capacity
+
+- Purpose: Compute remaining capacity for an expert.
+- REST used internally: GET /experts/{expert_id}, GET /assignments?expert_id=...\&status=Assigned
+- Inputs: { expert_id: number }
+- Output: { max_concurrent_tickets, current_active_assignments, remaining_capacity }
+
+======================================================================
+
+Optional MCP prompts (templated)
+
+- assignment_reason_template
+
+  - Variables: { ticket_title, ticket_description, ticket_module, ticket_category, ticket_priority, expert_name, primary_expertise, secondary_expertise, specialization, experience_level, capacity_snapshot }
+  - Output: A concise, policy-compliant reason string explaining the suitability.
+
+======================================================================
+
+Implementation notes
+
+- Tools that cause side effects (create_assignment, complete_assignment, reassign_ticket, auto_dispatch_open_tickets) should be marked as “requires approval” in the client for governance.
+- Streaming: auto_dispatch_open_tickets can stream progress events per ticket.
+- Cancellation: Long-running batch operations should honor cancellation.
+- Inputs should be validated against strict JSON schemas; outputs should include machine-readable evidence in addition to human-readable reason.
+
+======================================================================
+
+
+get_incidents: Retrieve incident data with filtering options
+list_open_tickets
+
+- Purpose: Fetch only open tickets, optionally filtered and ordered by highest priority first.
+- REST: GET /tickets?status=Open[\&priority=...][\&module=...][\&limit=...]
+- Inputs: { status: "Open" (fixed), priority?: ["Critical","High","Medium","Low"], module?: string, category?: string, limit?: number }
+- Output: [{ ticket_id, title, description, priority, status, module, category, complexity?, created_at }]
+
+
+get_experts: Access expert information and availability
+get_expert
+
+- Purpose: Retrieve full expert profile including current assignments and capacity.
+- REST: GET /experts/{expert_id}
+- Inputs: { expert_id: number }
+- Output: { ...full expert object including skills and current assignments... }
+
+list_available_experts
+- Purpose: Fetch only available experts with optional expertise/experience filters.
+- REST: GET /experts?availability=true[\&expertise=...][\&experience_level=...]
+- Inputs: { availability: true (fixed), expertise?: string | string[], experience_level?: "Junior"|"Mid"|"Senior" }
+- Output: [{ expert_id, name, availability, primary_expertise, secondary_expertise, specialization, experience_level, max_concurrent_tickets, current_assignments_count }]
+
+
+
+assign_expert: Create assignments between incidents and experts
+create_assignment
+
+- Purpose: Persist an assignment and capture the reason text.
+- REST: POST /assignments
+- Inputs: { ticket_id: number, expert_id: number, reason: string }
+- Output: { assignment_id, status: "Assigned", ticket_id, expert_id, reason }
+

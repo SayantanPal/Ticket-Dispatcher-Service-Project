@@ -1,0 +1,37 @@
+[
+  {
+    "incident_id": "INC019",
+    "assignment_id": 12,
+    "expert_id": "EXP001",
+    "assigned_date": "2025-12-24 17:57:09",
+    "assignment_notes": "Assigned expert 'Sarah Chen' for ticket 'Tax Configuration Error'. Primary expertise match to module='FI' with primary_expertise='FI'; Availability=Available and capacity 2/3; Experience level 'Senior' appropriate for complexity='Medium'; Priority='High' processed first as per policy; Suggestion match_score=75.0. Rules satisfied: #2(availability), #3(open), #4(priority-first), #5(primary>secondary), #6(specialization tie-breaker), #7(complexity vs experience), #8(capacity), #9(documented reason)"
+  },
+  {
+    "incident_id": "INC018",
+    "assignment_id": 19,
+    "expert_id": "EXP002",
+    "assigned_date": "2025-12-24 17:57:09",
+    "assignment_notes": "Assigned expert 'Michael Rodriguez' for ticket 'Vendor Master Data'. Primary expertise match to module='MM' with primary_expertise='MM'; Availability=Available and capacity 3/4; Experience level 'Senior' appropriate for complexity='Medium'; Priority='Medium' processed first as per policy; Suggestion match_score=75.0. Rules satisfied: #2(availability), #3(open), #4(priority-first), #5(primary>secondary), #6(specialization tie-breaker), #7(complexity vs experience), #8(capacity), #9(documented reason)"
+  },
+  {
+    "incident_id": "INC017",
+    "assignment_id": 5,
+    "expert_id": "EXP005",
+    "assigned_date": "2025-12-24 17:57:08",
+    "assignment_notes": "Assigned expert 'Anna Mueller' for ticket 'Database Performance'. Availability=Available and capacity 1/3; Experience level 'Senior' appropriate for complexity='High'; Priority='Critical' processed first as per policy; Suggestion match_score=35.0. Rules satisfied: #2(availability), #3(open), #4(priority-first), #5(primary>secondary), #6(specialization tie-breaker), #7(complexity vs experience), #8(capacity), #9(documented reason)"
+  },
+  {
+    "incident_id": "INC016",
+    "assignment_id": 11,
+    "expert_id": "EXP012",
+    "assigned_date": "2025-12-24 17:57:08",
+    "assignment_notes": "Assigned expert 'Ahmed Hassan' for ticket 'Batch Job Scheduling'. Availability=Available and capacity 1/3; Experience level 'Senior' appropriate for complexity='Low'; Priority='High' processed first as per policy; Suggestion match_score=35.0. Rules satisfied: #2(availability), #3(open), #4(priority-first), #5(primary>secondary), #6(specialization tie-breaker), #7(complexity vs experience), #8(capacity), #9(documented reason)"
+  },
+  {
+    "incident_id": "INC015",
+    "assignment_id": 18,
+    "expert_id": "EXP013",
+    "assigned_date": "2025-12-24 17:57:09",
+    "assignment_notes": "Assigned expert 'Sophie Dubois' for ticket 'Mobile App Connectivity'. Specialization notes aligned with ticket content (overlap score=1); Availability=Available and capacity 1/3; Experience level 'Mid-Level' appropriate for complexity='Medium'; Priority='Medium' processed first as per policy; Suggestion match_score=30.0. Rules satisfied: #2(availability), #3(open), #4(priority-first), #5(primary>secondary), #6(specialization tie-breaker), #7(complexity vs experience), #8(capacity), #9(documented reason)"
+  }
+]

@@ -1,0 +1,155 @@
+[
+  {
+    "expert_id": "EXP012",
+    "name": "Ahmed Hassan",
+    "primary_expertise": "BW",
+    "secondary_skills": "Analytics;Reporting",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP005",
+    "name": "Anna Mueller",
+    "primary_expertise": "ABAP",
+    "secondary_skills": "Workflow;Integration",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP010",
+    "name": "Carlos Santos",
+    "primary_expertise": "Integration",
+    "secondary_skills": "EDI;IDOC",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 4
+  },
+  {
+    "expert_id": "EXP011",
+    "name": "Emma Thompson",
+    "primary_expertise": "Security",
+    "secondary_skills": "Authorization;Compliance",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 2
+  },
+  {
+    "expert_id": "EXP017",
+    "name": "Fatima Al-Zahra",
+    "primary_expertise": "Reporting",
+    "secondary_skills": "Crystal Reports;BI",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 2
+  },
+  {
+    "expert_id": "EXP014",
+    "name": "Ivan Petrov",
+    "primary_expertise": "Development",
+    "secondary_skills": "ABAP;Java",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP016",
+    "name": "James Wilson",
+    "primary_expertise": "Workflow",
+    "secondary_skills": "Business Process;Automation",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP007",
+    "name": "Lisa Johnson",
+    "primary_expertise": "HR",
+    "secondary_skills": "Payroll;Time Management",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 2
+  },
+  {
+    "expert_id": "EXP015",
+    "name": "Maria Garcia",
+    "primary_expertise": "Master Data",
+    "secondary_skills": "Data Migration;Governance",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 4
+  },
+  {
+    "expert_id": "EXP002",
+    "name": "Michael Rodriguez",
+    "primary_expertise": "MM",
+    "secondary_skills": "PP;SD",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 4
+  },
+  {
+    "expert_id": "EXP019",
+    "name": "Nisha Gupta",
+    "primary_expertise": "Configuration",
+    "secondary_skills": "Customizing;Implementation",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 4
+  },
+  {
+    "expert_id": "EXP003",
+    "name": "Priya Sharma",
+    "primary_expertise": "SD",
+    "secondary_skills": "MM;CRM",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP006",
+    "name": "Raj Patel",
+    "primary_expertise": "PP",
+    "secondary_skills": "MM;QM",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP020",
+    "name": "Roberto Silva",
+    "primary_expertise": "System",
+    "secondary_skills": "Job Scheduling;Monitoring",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP001",
+    "name": "Sarah Chen",
+    "primary_expertise": "FI",
+    "secondary_skills": "CO;ABAP",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP013",
+    "name": "Sophie Dubois",
+    "primary_expertise": "Mobile",
+    "secondary_skills": "UI5;Fiori",
+    "experience_level": "Mid-Level",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  },
+  {
+    "expert_id": "EXP008",
+    "name": "Thomas Weber",
+    "primary_expertise": "CO",
+    "secondary_skills": "FI;Profitability Analysis",
+    "experience_level": "Senior",
+    "availability_status": "Available",
+    "max_concurrent_tickets": 3
+  }
+]

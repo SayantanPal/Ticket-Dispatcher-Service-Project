@@ -1,0 +1,21 @@
+expert_id,name,email,primary_expertise,secondary_skills,experience_level,availability_status,max_concurrent_tickets,specialization_notes
+EXP001,Sarah Chen,sarah.chen@company.com,FI,CO;ABAP,Senior,Available,3,Financial Accounting and Controlling expert with 8+ years experience
+EXP002,Michael Rodriguez,michael.rodriguez@company.com,MM,PP;SD,Senior,Available,4,Materials Management specialist with supply chain expertise
+EXP003,Priya Sharma,priya.sharma@company.com,SD,MM;CRM,Mid-Level,Available,3,Sales and Distribution expert with customer management skills
+EXP004,David Kim,david.kim@company.com,BASIS,Security;Performance,Senior,Busy,2,Technical BASIS administrator with security and performance tuning
+EXP005,Anna Mueller,anna.mueller@company.com,ABAP,Workflow;Integration,Senior,Available,3,ABAP developer with workflow and interface development experience
+EXP006,Raj Patel,raj.patel@company.com,PP,MM;QM,Mid-Level,Available,3,Production Planning expert with quality management knowledge
+EXP007,Lisa Johnson,lisa.johnson@company.com,HR,Payroll;Time Management,Senior,Available,2,Human Resources specialist focusing on payroll and time management
+EXP008,Thomas Weber,thomas.weber@company.com,CO,FI;Profitability Analysis,Senior,Available,3,Controlling expert with profitability analysis and cost accounting
+EXP009,Yuki Tanaka,yuki.tanaka@company.com,BASIS,Database;Performance,Senior,Busy,2,Database administrator with performance optimization expertise
+EXP010,Carlos Santos,carlos.santos@company.com,Integration,EDI;IDOC,Mid-Level,Available,4,Integration specialist with EDI and IDOC expertise
+EXP011,Emma Thompson,emma.thompson@company.com,Security,Authorization;Compliance,Senior,Available,2,Security expert with authorization concepts and compliance
+EXP012,Ahmed Hassan,ahmed.hassan@company.com,BW,Analytics;Reporting,Senior,Available,3,Business Warehouse expert with analytics and reporting skills
+EXP013,Sophie Dubois,sophie.dubois@company.com,Mobile,UI5;Fiori,Mid-Level,Available,3,Mobile and UI development specialist with Fiori expertise
+EXP014,Ivan Petrov,ivan.petrov@company.com,Development,ABAP;Java,Senior,Available,3,Full-stack developer with ABAP and Java programming skills
+EXP015,Maria Garcia,maria.garcia@company.com,Master Data,Data Migration;Governance,Mid-Level,Available,4,Master data management with data migration and governance
+EXP016,James Wilson,james.wilson@company.com,Workflow,Business Process;Automation,Mid-Level,Available,3,Workflow specialist with business process automation expertise
+EXP017,Fatima Al-Zahra,fatima.alzahra@company.com,Reporting,Crystal Reports;BI,Senior,Available,2,Reporting expert with Crystal Reports and Business Intelligence
+EXP018,Lars Andersen,lars.andersen@company.com,Performance,System Tuning;Monitoring,Senior,Busy,2,Performance tuning expert with system monitoring capabilities
+EXP019,Nisha Gupta,nisha.gupta@company.com,Configuration,Customizing;Implementation,Mid-Level,Available,4,Configuration specialist with customizing and implementation experience
+EXP020,Roberto Silva,roberto.silva@company.com,System,Job Scheduling;Monitoring,Mid-Level,Available,3,System administrator with job scheduling and monitoring expertise

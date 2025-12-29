@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Incident Assignments - Simple Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #0b1220;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #1f2937;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --ok: #16a34a;
+      --chip-bg: rgba(255,255,255,0.06);
+      --chip-border: rgba(255,255,255,0.12);
+      --shadow: 0 2px 8px rgba(0,0,0,0.4);
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", sans-serif; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: linear-gradient(180deg, #0d1630, #0b1324);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header .title { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+    .container { padding: 16px; max-width: 1100px; margin: 0 auto; }
+
+    .toolbar {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel);
+    }
+    .toolbar .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 600;
+    }
+    .toolbar .check { display: inline-flex; align-items: center; gap: 8px; color: var(--text); }
+    .toolbar input[type="text"] {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); flex: 1; min-width: 200px;
+    }
+    .toolbar input[type="text"]::placeholder { color: var(--muted); }
+    .toolbar select {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); cursor: pointer;
+    }
+    .status { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+    .section {
+      margin-top: 16px;
+      border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow);
+    }
+    .section header {
+      padding: 12px 16px; font-weight: 700; font-size: 15px; border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #0c1730, #0c1529);
+    }
+    .content { padding: 12px 16px 16px 16px; }
+
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 900px) { .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .card {
+      background: #0b1324; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .metric { font-size: 13px; color: var(--muted); }
+    .value { font-size: 24px; font-weight: 800; margin-top: 6px; }
+
+    table { width: 100%; border-collapse: collapse; border: 1px solid var(--border); }
+    thead th {
+      background: #0a1427; color: #cbd5e1; font-weight: 700; text-align: left; padding: 10px; border-bottom: 1px solid var(--border);
+      cursor: pointer; user-select: none; position: relative;
+    }
+    thead th:hover { background: #0c1730; }
+    thead th.sortable::after {
+      content: "⇅"; margin-left: 6px; opacity: 0.3; font-size: 11px;
+    }
+    thead th.sorted-asc::after {
+      content: "↑"; opacity: 1; color: var(--accent);
+    }
+    thead th.sorted-desc::after {
+      content: "↓"; opacity: 1; color: var(--accent);
+    }
+    tbody td {
+      padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; color: #dbeafe;
+    }
+    tbody tr:hover { background: rgba(37, 99, 235, 0.07); }
+
+    .muted { color: var(--muted); }
+    .error { color: #fecaca; background: rgba(220,38,38,0.15); border: 1px solid rgba(220,38,38,0.4); padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; }
+
+    .chip {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--chip-border); background: var(--chip-bg);
+    }
+    .pri-critical { background: rgba(220, 38, 38, 0.12); border-color: rgba(220, 38, 38, 0.5); color: #fecaca; }
+    .pri-high     { background: rgba(217, 119, 6, 0.12); border-color: rgba(217, 119, 6, 0.5); color: #fde68a; }
+    .pri-medium   { background: rgba(234, 179, 8, 0.12); border-color: rgba(234, 179, 8, 0.5); color: #fef3c7; }
+    .pri-low      { background: rgba(22, 163, 74, 0.12); border-color: rgba(22, 163, 74, 0.5); color: #bbf7d0; }
+
+    .status-open { background: rgba(37,99,235,0.12); color: #bfdbfe; border-color: rgba(59,130,246,0.4); }
+    .status-closed { background: rgba(107,114,128,0.12); color: #e5e7eb; border-color: rgba(107,114,128,0.4); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">Incident Assignments</div>
+    <div class="status"><span id="lastRefreshed" class="muted">Last refreshed: --:--:--</span></div>
+  </header>
+
+  <div class="container">
+    <div class="toolbar">
+      <button id="btnRefresh" class="btn">Refresh Now</button>
+      <label class="check"><input type="checkbox" id="activeOnly" checked /> Active only</label>
+      <input type="text" id="searchInput" placeholder="Search by Ticket ID, Title, or Expert..." />
+      <select id="priorityFilter">
+        <option value="">All Priorities</option>
+        <option value="Critical">Critical</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+      <select id="expertiseFilter">
+        <option value="">All Expertise</option>
+      </select>
+    </div>
+
+    <section class="section">
+      <header>Summary</header>
+      <div class="content">
+        <div class="cards">
+          <div class="card">
+            <div class="metric">Total Assignments</div>
+            <div id="metricTotal" class="value">—</div>
+          </div>
+          <div class="card">
+            <div class="metric">Active Assignments</div>
+            <div id="metricActive" class="value">—</div>
+          </div>
+          <div class="card">
+            <div class="metric">Critical</div>
+            <div id="metricCritical" class="value">—</div>
+          </div>
+          <div class="card">
+            <div class="metric">High</div>
+            <div id="metricHigh" class="value">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="margin-top:16px;">
+      <header>Assignments</header>
+      <div class="content">
+        <div id="assignError" class="error" style="display:none;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" data-col="assignment_id">Assignment</th>
+                <th class="sortable" data-col="ticket_id">Ticket</th>
+                <th class="sortable" data-col="ticket_title">Title</th>
+                <th class="sortable" data-col="ticket_priority">Priority</th>
+                <th class="sortable" data-col="expert_name">Expert</th>
+                <th class="sortable" data-col="expert_primary_expertise">Expertise</th>
+                <th class="sortable" data-col="assigned_date">Assigned</th>
+                <th class="sortable" data-col="active">Active</th>
+              </tr>
+            </thead>
+            <tbody id="assignBody">
+              <tr><td colspan="8" class="muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- Utilities ---
+    const API_BASE = "";
+    const PRIORITY_ORDER = { "Critical": 4, "High": 3, "Medium": 2, "Low": 1 };
+
+    function priClass(p) {
+      if (!p) return "";
+      const k = String(p).toLowerCase();
+      if (k === "critical") return "pri-critical";
+      if (k === "high") return "pri-high";
+      if (k === "medium") return "pri-medium";
+      if (k === "low") return "pri-low";
+      return "";
+    }
+    function fmtDate(s) {
+      if (!s) return "";
+      try { return new Date(s).toLocaleString(); } catch { return s; }
+    }
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, function(m) {
+        switch (m) {
+          case '&': return '&';
+          case '<': return '<';
+          case '>': return '>';
+          case '"': return '"';
+          case "'": return '&#39;';
+          default: return m;
+        }
+      });
+    }
+    async function getJSON(url, signal) {
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    }
+    function setLastRefreshed() {
+      const now = new Date();
+      const pad = n => (n < 10 ? "0"+n : ""+n);
+      document.getElementById("lastRefreshed").textContent =
+        "Last refreshed: " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+    }
+
+    // --- State ---
+    let controller = null;
+    let assignmentsRaw = [];
+    let currentSort = { column: null, direction: null };
+
+    // --- Filtering & Sorting ---
+    function applyFiltersAndSort() {
+      let filtered = assignmentsRaw.slice();
+
+      // Search filter
+      const searchTerm = document.getElementById("searchInput").value.trim().toLowerCase();
+      if (searchTerm) {
+        filtered = filtered.filter(a => {
+          const ticketId = String(a.ticket_id || "").toLowerCase();
+          const title = String(a.ticket_title || "").toLowerCase();
+          const expert = String(a.expert_name || "").toLowerCase();
+          return ticketId.includes(searchTerm) || title.includes(searchTerm) || expert.includes(searchTerm);
+        });
+      }
+
+      // Priority filter
+      const priorityFilter = document.getElementById("priorityFilter").value;
+      if (priorityFilter) {
+        filtered = filtered.filter(a => a.ticket_priority === priorityFilter);
+      }
+
+      // Expertise filter
+      const expertiseFilter = document.getElementById("expertiseFilter").value;
+      if (expertiseFilter) {
+        filtered = filtered.filter(a => a.expert_primary_expertise === expertiseFilter);
+      }
+
+      // Sorting
+      if (currentSort.column) {
+        filtered.sort((a, b) => {
+          let valA = a[currentSort.column];
+          let valB = b[currentSort.column];
+
+          // Handle special cases
+          if (currentSort.column === "active") {
+            valA = !a.unassigned_date ? 1 : 0;
+            valB = !b.unassigned_date ? 1 : 0;
+          } else if (currentSort.column === "ticket_priority") {
+            valA = PRIORITY_ORDER[valA] || 0;
+            valB = PRIORITY_ORDER[valB] || 0;
+          } else if (currentSort.column === "assigned_date") {
+            valA = valA ? new Date(valA).getTime() : 0;
+            valB = valB ? new Date(valB).getTime() : 0;
+          } else if (typeof valA === "string") {
+            valA = valA.toLowerCase();
+            valB = (valB || "").toLowerCase();
+          }
+
+          if (valA < valB) return currentSort.direction === "asc" ? -1 : 1;
+          if (valA > valB) return currentSort.direction === "asc" ? 1 : -1;
+          return 0;
+        });
+      }
+
+      renderSummary(filtered);
+      renderAssignments(filtered);
+    }
+
+    function populateExpertiseFilter() {
+      const expertiseSet = new Set();
+      assignmentsRaw.forEach(a => {
+        if (a.expert_primary_expertise) {
+          expertiseSet.add(a.expert_primary_expertise);
+        }
+      });
+      
+      const expertiseFilter = document.getElementById("expertiseFilter");
+      const currentValue = expertiseFilter.value;
+      expertiseFilter.innerHTML = '<option value="">All Expertise</option>';
+      
+      Array.from(expertiseSet).sort().forEach(exp => {
+        const option = document.createElement("option");
+        option.value = exp;
+        option.textContent = exp;
+        expertiseFilter.appendChild(option);
+      });
+      
+      expertiseFilter.value = currentValue;
+    }
+
+    // --- Rendering ---
+    function renderSummary(list) {
+      const total = list.length;
+      const active = list.filter(a => !a.unassigned_date).length;
+      const critical = list.filter(a => a.ticket_priority === "Critical").length;
+      const high = list.filter(a => a.ticket_priority === "High").length;
+
+      document.getElementById("metricTotal").textContent = total;
+      document.getElementById("metricActive").textContent = active;
+      document.getElementById("metricCritical").textContent = critical;
+      document.getElementById("metricHigh").textContent = high;
+    }
+
+    function renderAssignments(list) {
+      const body = document.getElementById("assignBody");
+      body.innerHTML = "";
+      if (!list.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 8;
+        td.className = "muted";
+        td.textContent = "No assignments found.";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+
+      list.forEach(a => {
+        const tr = document.createElement("tr");
+
+        const tdAId = document.createElement("td");
+        tdAId.textContent = "#" + a.assignment_id;
+
+        const tdTicket = document.createElement("td");
+        tdTicket.textContent = a.ticket_id;
+
+        const tdTitle = document.createElement("td");
+        tdTitle.innerHTML = escapeHtml(a.ticket_title || "");
+
+        const tdPri = document.createElement("td");
+        const priChip = document.createElement("span");
+        priChip.className = "chip " + priClass(a.ticket_priority);
+        priChip.textContent = a.ticket_priority || "";
+        tdPri.appendChild(priChip);
+
+        const tdExpert = document.createElement("td");
+        tdExpert.innerHTML = escapeHtml(a.expert_name || "");
+
+        const tdExpertise = document.createElement("td");
+        const expChip = document.createElement("span");
+        expChip.className = "chip";
+        expChip.textContent = a.expert_primary_expertise || "";
+        tdExpertise.appendChild(expChip);
+
+        const tdAssigned = document.createElement("td");
+        tdAssigned.textContent = fmtDate(a.assigned_date);
+
+        const tdActive = document.createElement("td");
+        const activeChip = document.createElement("span");
+        activeChip.className = "chip " + (!a.unassigned_date ? "status-open" : "status-closed");
+        activeChip.textContent = !a.unassigned_date ? "Yes" : "No";
+        tdActive.appendChild(activeChip);
+
+        tr.appendChild(tdAId);
+        tr.appendChild(tdTicket);
+        tr.appendChild(tdTitle);
+        tr.appendChild(tdPri);
+        tr.appendChild(tdExpert);
+        tr.appendChild(tdExpertise);
+        tr.appendChild(tdAssigned);
+        tr.appendChild(tdActive);
+
+        body.appendChild(tr);
+      });
+    }
+
+    function updateSortIndicators() {
+      document.querySelectorAll("thead th.sortable").forEach(th => {
+        th.classList.remove("sorted-asc", "sorted-desc");
+        const col = th.getAttribute("data-col");
+        if (col === currentSort.column) {
+          th.classList.add(currentSort.direction === "asc" ? "sorted-asc" : "sorted-desc");
+        }
+      });
+    }
+
+    // --- Fetching ---
+    async function fetchAssignments() {
+      const elErr = document.getElementById("assignError");
+      elErr.style.display = "none";
+
+      try {
+        if (controller) controller.abort();
+        controller = new AbortController();
+
+        const activeOnly = document.getElementById("activeOnly").checked;
+        const url = new URL(location.origin + "/api/assignments");
+        url.searchParams.set("page", "1");
+        url.searchParams.set("page_size", "100");
+        if (activeOnly) url.searchParams.set("active", "true");
+
+        const data = await getJSON(url.toString(), controller.signal);
+        assignmentsRaw = (data && data.items) ? data.items.slice() : [];
+
+        // default sort: newest assigned first
+        currentSort = { column: "assigned_date", direction: "desc" };
+
+        populateExpertiseFilter();
+        applyFiltersAndSort();
+        updateSortIndicators();
+        setLastRefreshed();
+      } catch (e) {
+        elErr.textContent = "Failed to load assignments: " + e.message;
+        elErr.style.display = "block";
+      }
+    }
+
+    // --- Events & init ---
+    function bindEvents() {
+      document.getElementById("btnRefresh").addEventListener("click", fetchAssignments);
+      document.getElementById("activeOnly").addEventListener("change", fetchAssignments);
+      
+      // Search and filter events
+      document.getElementById("searchInput").addEventListener("input", applyFiltersAndSort);
+      document.getElementById("priorityFilter").addEventListener("change", applyFiltersAndSort);
+      document.getElementById("expertiseFilter").addEventListener("change", applyFiltersAndSort);
+
+      // Column sorting
+      document.querySelectorAll("thead th.sortable").forEach(th => {
+        th.addEventListener("click", function() {
+          const col = this.getAttribute("data-col");
+          
+          if (currentSort.column === col) {
+            // Toggle direction
+            currentSort.direction = currentSort.direction === "asc" ? "desc" : "asc";
+          } else {
+            // New column - default to ascending
+            currentSort.column = col;
+            currentSort.direction = "asc";
+          }
+          
+          applyFiltersAndSort();
+          updateSortIndicators();
+        });
+      });
+    }
+
+    (function init() {
+      bindEvents();
+      fetchAssignments();
+    })();
+  </script>
+</body>
+</html>
