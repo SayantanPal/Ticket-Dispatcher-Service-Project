@@ -1,5 +1,106 @@
-Rule enforcement baked into matching and orchestration
 
+- Tools: Functions that Cline can call to perform actions. Named operations with JSON schemas. Each tool calls your REST endpoints under the hood.
+- Resources (optional): Data sources that Cline can access for context. Read-only data streams you can expose, e.g., “tickets?status=Open” as a resource.
+- Prompts (optional): Predefined prompts the client can request.
+- Transport: Stdio (recommended) or WebSocket.
+
+Dependencies:
+- mcp (official SDK)
+- pydantic (schemas)
+- requests or httpx (HTTP client)
+
+Examples - 
+tools/clients.py
+- A lightweight client around your REST API using httpx.
+
+tools/assignment_logic.py
+- Implements your rule set on fetched data, then performs POST /assignments with reason.
+
+MCP tools and resources are two complementary ways a server exposes capabilities to an AI client. The key difference is action vs data.
+
+Tools
+----
+- What they are: Imperative operations the client can invoke (JSON-RPC call) with structured arguments.
+- Purpose: “Do something.” They encapsulate logic, workflows, and side effects (e.g., create, update, orchestrate).
+- Input/Output: Each tool has a name, description, and a JSON schema for its arguments. Returns structured results or messages.
+- Side effects: Allowed and expected (e.g., POST/PUT to your REST API).
+- Invocation: call_tool with arguments; synchronous RPC semantics.
+
+- Best use cases:
+  - Mutating operations: create_assignment, complete_assignment.
+  - Orchestration: auto_dispatch_open_tickets (fetch, match, assign, return summary).
+  - Complex queries that combine multiple endpoints or apply nontrivial logic.
+
+Resources
+---------
+- What they are: Read-only data sources exposed via URIs that the client can list, fetch, and sometimes subscribe to.
+- Purpose: “Provide context.” They serve deterministic, cacheable content for grounding the model.
+- Input/Output: Identified by a URI plus metadata (mime type, description). Fetched via read_resource; may support subscription for updates.
+- Side effects: Should be none; reading a resource should not change server state.
+- Invocation: list_resources → discover; read_resource → retrieve; subscribe → stream updates if supported.
+
+- Best use cases:
+-----------------
+  - Pure reads: open tickets, expert directories, dashboard stats, recent assignments.
+  - Large or frequently reused context the client may cache or stream.
+  - Stable URIs for common queries (e.g., tickets?status=Open\&priority=High).
+
+How they differ
+-----------------
+- Paradigm:
+  - Tools: Imperative (“do X”). Suitable for actions and workflows.
+  - Resources: Declarative (“this URI represents data Y”). Suitable for context and read-only data.
+
+- Side effects:
+  - Tools: Can mutate state; must handle idempotency, retries.
+  - Resources: No mutation; deterministic reads; cacheable.
+
+- Discovery:
+  - Tools: By name and schema via the server’s tool catalog.
+  - Resources: By listing resource URIs; often include query-like parameters in the URI.
+
+- Error handling:
+  - Tools: Operational errors, validation failures, partial success; return structured error info.
+  - Resources: Fetch/read errors; treat like content retrieval issues.
+
+- Caching/Subscriptions:
+  - Tools: Generally not cached; each call is a fresh action.
+  - Resources: Cache-friendly; may support subscriptions to push updates.
+
+- Use in AI workflows:
+  - Tools: Let the model perform tasks (e.g., “assign ticket 123 to expert 7 with reason …”).
+  - Resources: Provide grounding context so the model reasons well (e.g., “all open high-priority tickets” and “available experts”).
+
+Mapping to your Ticket Dispatcher Service
+
+- Tools examples:
+  - create_assignment(ticket_id, expert_id, reason) → POST /assignments
+  - complete_assignment(assignment_id) → PUT /assignments/{id}/complete
+  - auto_dispatch_open_tickets(filters) → orchestrate multiple GETs + POSTs
+
+- Resources examples:
+  - tickets?status=Open\&priority=High → GET /tickets with those query params
+  - experts?availability=true → GET /experts with availability filter
+  - dashboard_stats → GET /dashboard/stats
+  - assignments?status=Active → GET /assignments with filter
+
+Design guidance
+
+- Prefer a resource when:
+  - The data is read-only and primarily used for context grounding.
+  - The same query is reused frequently, benefits from caching, or could be streamed.
+
+- Prefer a tool when:
+  - The operation has side effects or requires orchestrating multiple backend calls.
+  - The model needs to “do work,” not just read data.
+
+- Keep tools’ argument schemas strict and validate thoroughly; return clear error messages.
+- Keep resources stable and deterministic; document URI parameters; consider pagination and filters in the URI.
+
+===========================================================================
+
+Rule enforcement baked into matching and orchestration
+------------------------------------------------------
 - Only open tickets; sort by highest priority first.
 - Require expert availability.
 - Prefer primary expertise match; allow secondary only if no primary match exists.
@@ -9,8 +110,31 @@ Rule enforcement baked into matching and orchestration
 - Always persist a reason when creating assignments.
 
 
-Matching and validation tools (server-side logic enforcing dispatcher rules)
 
+- Only assign tickets with status "Open".
+- Process open tickets in strict priority order: Critical > High > Medium > Low (map to rank 1..4).
+- Only consider experts with availability_status == "Available" AND capacity remaining (current_tickets < max_concurrent_tickets).
+- Skill matching:
+  - Primary expertise vs ticket.module has highest weight; if none, consider secondary_skills as fallback.
+  - Specialization keyword match (title/description vs specialization_notes) refines tie-breaking.
+
+- Experience vs complexity:
+  - High complexity requires Senior
+  - Medium requires Mid-Level or Senior
+  - Low allows any
+
+- Respect max_concurrent_tickets and never exceed.
+- Always produce a human-readable reason and machine-readable evidence with checks.
+
+
+Suggested MCP Tools
+-------------------
+MCP Tool definitions (input/output JSON Schemas)
+Note: ticket_id represents incident_id in your REST; expert_id remains string.
+
+
+Matching and validation tools (server-side logic enforcing dispatcher rules)
+------------------------------------------------------------------------------------------------------------
 - match_ticket_to_expert
 
   - Purpose: Compute best expert for a ticket using rule set: availability; open-only; priority ordering; primary expertise first then secondary; specialization keyword match; experience vs complexity; respect max_concurrent_tickets.
@@ -41,8 +165,10 @@ dispatch_incident: Automatically assign best expert to incident
   - Inputs: { ticket_id: number, new_expert_id: number, reason: string }
   - Output: { previous_assignment_id?, new_assignment_id, reason }
 
+==================================================================================================
 
 Audit and reporting tools
+---------------------------
 get_workload: Check expert workload and capacity
 check_expert_capacity
 
@@ -105,3 +231,47 @@ create_assignment
 - Inputs: { ticket_id: number, expert_id: number, reason: string }
 - Output: { assignment_id, status: "Assigned", ticket_id, expert_id, reason }
 
+=======================================================================
+
+FastMCP server structure to add
+
+- mcp_server/
+------------------------------
+  - __init__.py
+  - config.py: Base URL, timeouts, retry/backoff; read MCP_API_BASE_URL env with default [](http://localhost:5001/api)<http://localhost:5001/api>
+  - http.py: httpx AsyncClient with retries, pagination helper
+  - schemas.py: Pydantic models for tool IO that can export JSON Schema (ensures strict validation)
+  - rules.py: Constants and helpers (priority ranking, experience vs complexity matrix, keyword extraction)
+
+  - tools/
+------------------------------
+    - list_open_tickets.py
+    - get_expert.py
+    - list_available_experts.py
+    - check_expert_capacity.py
+    - match_ticket_to_expert.py
+    - validate_assignment_rules.py
+    - create_assignment.py
+    - auto_dispatch_open_tickets.py
+    - reassign_ticket.py
+
+  - prompts.py: assignment_reason_template prompt
+  - server.py: FastMCP app registration, tool metadata (requires_approval for state-changing tools), streaming & cancellation wiring
+  - __main__.py: entrypoint to run: python -m mcp_server
+
+- requirements additions: fastmcp, httpx, pydantic>=2, tenacity (optional for retry), python-dotenv (optional)
+
+Governance flags
+------------------------------
+- Mark tools that mutate state as requires approval: create_assignment, auto_dispatch_open_tickets, reassign_ticket.
+- Within FastMCP, set tools metadata dangerous=True or requires_confirmation=True (depending on library support). We will add a top-level label in tool definition for clients to honor.
+
+Streaming and cancellation
+------------------------------
+- auto_dispatch_open_tickets will be implemented with an async generator yielding progress messages such as {ticket_id, stage, decision, reason}, and will check a cancellation flag provided by FastMCP per request if available; otherwise we’ll check an injected cancellation token pattern.
+
+Error handling and normalization
+------------------------------
+- Normalize status/availability/experience strings to exact enums from schemas.py (case-insensitive).
+- Handle pagination gracefully with page_size tuning to meet limits while keeping memory bounded.
+- Map incident_id to ticket_id outward; map assignment_notes to reason.
