@@ -557,6 +557,61 @@ DATABASE_PATH = "ticket_dispatcher.db"
 
 This project is for demonstration purposes.
 
+## MCP Server (FastMCP)
+
+This project includes an MCP server that exposes dispatcher tools over stdio using the FastMCP library. The MCP server wraps the existing REST API and enforces dispatcher rules during matching and assignment.
+
+Tools provided:
+- list_open_tickets
+- list_available_experts
+- match_ticket_to_expert
+- validate_assignment_rules
+- create_assignment
+- auto_dispatch_open_tickets
+
+### Prerequisites
+- Ensure the REST API is running (see "Running the Server" above)
+- Install dependencies: `pip install -r requirements.txt`
+
+### Environment Variables
+- API_BASE_URL: Base URL for the REST API (default: http://localhost:8000/api)
+- API_TOKEN: Optional Bearer token for authenticated APIs
+
+### Running the MCP Server
+```bash
+# Start REST API in one terminal
+python main.py
+
+# Start MCP server in another terminal (default base URL matches README)
+API_BASE_URL=http://localhost:8000/api python3 mcp_server/server.py
+```
+
+The MCP server runs over stdio and will be discoverable by MCP-compatible clients.
+
+### Example MCP Client Configuration (Claude Desktop)
+Add the following to your Claude Desktop settings (example):
+```json
+{
+  "mcpServers": {
+    "ticket-dispatcher": {
+      "command": "python3",
+      "args": ["mcp_server/server.py"],
+      "env": {
+        "API_BASE_URL": "http://localhost:8000/api"
+      }
+    }
+  }
+}
+```
+
+### Tool Usage Notes
+- list_open_tickets: Aggregates open tickets with optional priority/module filters
+- list_available_experts: Retrieves experts where availability_status=Available with optional primary_expertise filter
+- match_ticket_to_expert: Uses backend suggestion service with rule checks; requires ticket_id
+- validate_assignment_rules: Preflight validation for ticket_id + expert_id
+- create_assignment: Side-effect that persists an assignment; reason is stored in assignment_notes
+- auto_dispatch_open_tickets: Batch dispatcher honoring priority ordering; supports dry_run
+
 ## Support
 
 For issues or questions, please refer to the interactive API documentation at http://localhost:8000/docs

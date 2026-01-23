@@ -1,0 +1,723 @@
+Matching and validation tools
+
+- match_ticket_to_expert
+
+  - Purpose: Compute the best expert for a ticket using dispatcher rule set: availability; open-only; priority ordering; primary expertise first then secondary; specialization keyword match; experience vs complexity; respect max_concurrent_tickets.
+  - REST used internally: GET /tickets/{ticket_id}, GET /experts?availability=true, GET /experts/{expert_id}, GET /assignments?expert_id=...
+  - Inputs: { ticket_id: number, strategy?: "strict"|"balanced"|"secondary_allowed" }
+  - Output: { expert_id: string, score: number, reason: string, checks: { availability: boolean, open_status: boolean, priority_rank: number, primary_expertise_match: boolean, secondary_expertise_match: boolean, specialization_match: boolean, experience_sufficient: boolean, capacity_available: boolean }, evidence: { matched_fields: string[], keywords: string[] } }
+
+- validate_assignment_rules
+
+  - Purpose: Preflight validation that an intended assignment complies with all rules before committing.
+  - REST used internally: GET /tickets/{ticket_id}, GET /experts/{expert_id}, GET /assignments?expert_id=...
+  - Inputs: { ticket_id: number, expert_id: string }
+  - Output: { allowed: boolean, violations: [{ rule: string, detail: string }], reason_hint?: string }
+
+Batch and orchestration tools
+
+- auto_dispatch_open_tickets (dispatch_incident: Automatically assign best expert to incident)
+
+  - Purpose: End-to-end dispatcher: fetch open tickets, sort by highest priority, match, validate, and assign with reason; supports dry-run and streaming progress.
+  - REST used internally: GET /tickets?status=Open, GET /experts?availability=true, GET /experts/{id}, GET /assignments, POST /assignments
+  - Inputs: { limit?: number, priorities?: ["Critical","High","Medium","Low"], modules?: string[], categories?: string[], strategy?: "strict"|"balanced"|"secondary_allowed", dry_run?: boolean }
+  - Output: { dispatched: [{ ticket_id: number, expert_id: string, assignment_id?: number, reason: string, checks_snapshot?: object }], skipped: [{ ticket_id: number, cause: string, checks_snapshot?: object }], stats: { total_open_considered: number, assigned_count: number, skipped_count: number } }
+  - Governance: requires approval
+  - Streaming: emits per-ticket progress events
+  - Cancellation: honors cancellation
+
+- reassign_ticket
+
+  - Purpose: Reassign a ticket with full validation and updated reason (e.g., capacity changes, better match).
+  - REST used internally: GET /tickets/{ticket_id}, GET /assignments?ticket_id=..., POST /assignments, optional PUT /assignments/{assignment_id}/complete if completing previous
+  - Inputs: { ticket_id: number, new_expert_id: string, reason: string, complete_previous?: boolean }
+  - Output: { previous_assignment_id?: number, new_assignment_id: number, reason: string }
+  - Governance: requires approval
+
+Lifecycle and work log tools
+
+- complete_assignment
+
+  - Purpose: Mark an assignment as completed.
+  - REST: PUT /assignments/{assignment_id}/complete
+  - Inputs: { assignment_id: number }
+  - Output: { assignment_id: number, status: "Completed", completed_at: string }
+  - Governance: requires approval
+
+- add_work_log_entry
+
+  - Purpose: Add a work log entry to an assignment for audit and SLA tracking.
+  - REST: POST /assignments/{assignment_id}/work-log
+  - Inputs: { assignment_id: number, message: string, timestamp?: string }
+  - Output: { work_log_id: number, assignment_id: number, message: string, timestamp: string }
+  - Governance: requires approval
+
+Audit and reporting tools
+
+- check_expert_capacity
+
+  - Purpose: Compute remaining capacity for an expert.
+  - REST used internally: GET /experts/{expert_id}, GET /assignments?expert_id=...\&status=Assigned
+  - Inputs: { expert_id: string }
+  - Output: { max_concurrent_tickets: number, current_active_assignments: number, remaining_capacity: number }
+
+- list_assignments
+
+  - Purpose: Read-only access to assignments for audits and dashboards.
+  - REST: GET /assignments[?status=...][\&expert_id=...][\&ticket_id=...][\&limit=...]
+  - Inputs: { status?: "Assigned"|"Completed", expert_id?: string, ticket_id?: number, limit?: number }
+  - Output: [{ assignment_id: number, ticket_id: number, expert_id: string, status: "Assigned"|"Completed", reason: string, created_at: string, completed_at?: string }]
+
+Getters and suggestion tools
+
+- list_open_tickets
+
+  - Purpose: Fetch open tickets, optionally filtered and ordered by highest priority first.
+  - REST: GET /tickets?status=Open[\&priority=...][\&module=...][\&category=...][\&limit=...]
+  - Inputs: { status: "Open", priority?: ["Critical","High","Medium","Low"], modules?: string[], categories?: string[], limit?: number }
+  - Output: [{ ticket_id: number, title: string, description: string, priority: string, status: string, module: string, category: string, complexity?: "Low"|"Medium"|"High", created_at: string }]
+
+- get_expert
+
+  - Purpose: Retrieve full expert profile including skills, experience, current assignments, and capacity.
+  - REST: GET /experts/{expert_id}
+  - Inputs: { expert_id: string }
+  - Output: { ...full expert object including primary_expertise, secondary_expertise, specialization, experience_level, max_concurrent_tickets, current_assignments_count, availability, assignments?: object[] }
+
+- list_available_experts (get_experts: Access expert information and availability)
+
+  - Purpose: Fetch only available experts with optional expertise/experience filters.
+  - REST: GET /experts?availability=true[\&expertise=...][\&experience_level=...]
+  - Inputs: { availability: true, expertise?: string | string[], experience_level?: "Junior"|"Mid"|"Senior" }
+  - Output: [{ expert_id: string, name: string, availability: boolean, primary_expertise: string[], secondary_expertise?: string[], specialization?: string, experience_level: "Junior"|"Mid"|"Senior", max_concurrent_tickets: number, current_assignments_count: number }]
+
+- suggest_experts_for_ticket
+
+  - Purpose: Human-in-the-loop suggestions leveraging backend heuristic.
+  - REST: GET /experts/suggest/{ticket_id}
+  - Inputs: { ticket_id: number }
+  - Output: { suggestions: [{ expert_id: string, score: number, reason: string }] }
+
+Assignment tools
+
+- create_assignment (assign_expert: Create assignments between incidents and experts)
+
+  - Purpose: Persist an assignment and capture the reason text.
+  - REST: POST /assignments
+  - Inputs: { ticket_id: number, expert_id: string, reason: string }
+  - Output: { assignment_id: number, status: "Assigned", ticket_id: number, expert_id: string, reason: string }
+  - Governance: requires approval
+
+Optional status tool (use only if your backend does not auto-transition)
+
+- update_ticket_status
+
+  - Purpose: Update ticket status if assignment/complete does not implicitly transition.
+  - REST: PUT /tickets/{ticket_id}
+  - Inputs: { ticket_id: number, status: "Open"|"Assigned"|"In Progress"|"Resolved" }
+  - Output: { ticket_id: number, status: string }
+  - Governance: requires approval
+
+Optional MCP prompt
+
+- assignment_reason_template
+
+  - Variables: { ticket_title, ticket_description, ticket_module, ticket_category, ticket_priority, expert_name, primary_expertise, secondary_expertise, specialization, experience_level, capacity_snapshot }
+  - Output: Concise, policy-compliant reason string explaining suitability.
+
+Implementation notes
+
+- Mark side-effecting tools as requires approval: create_assignment, complete_assignment, add_work_log_entry, reassign_ticket, auto_dispatch_open_tickets, update_ticket_status.
+- Streaming: auto_dispatch_open_tickets should stream per-ticket progress events.
+- Cancellation: Long-running batch operations should honor cancellation.
+- Strict JSON schema validation for inputs; outputs must include machine-readable checks/evidence alongside human-readable reason.
+
+
+Below is the adjusted and consolidated MCP tool list, incorporating the recommended additions and schema tweaks. Note: ticket_id represents incident_id in your REST; expert_id must be a string.
+
+Matching and validation tools
+
+- match_ticket_to_expert
+
+  - Purpose: Compute the best expert for a ticket using dispatcher rule set: availability; open-only; priority ordering; primary expertise first then secondary; specialization keyword match; experience vs complexity; respect max_concurrent_tickets.
+  - REST used internally: GET /tickets/{ticket_id}, GET /experts?availability=true, GET /experts/{expert_id}, GET /assignments?expert_id=...
+  - Inputs: { ticket_id: number, strategy?: "strict"|"balanced"|"secondary_allowed" }
+  - Output: { expert_id: string, score: number, reason: string, checks: { availability: boolean, open_status: boolean, priority_rank: number, primary_expertise_match: boolean, secondary_expertise_match: boolean, specialization_match: boolean, experience_sufficient: boolean, capacity_available: boolean }, evidence: { matched_fields: string[], keywords: string[] } }
+
+- validate_assignment_rules
+
+  - Purpose: Preflight validation that an intended assignment complies with all rules before committing.
+  - REST used internally: GET /tickets/{ticket_id}, GET /experts/{expert_id}, GET /assignments?expert_id=...
+  - Inputs: { ticket_id: number, expert_id: string }
+  - Output: { allowed: boolean, violations: [{ rule: string, detail: string }], reason_hint?: string }
+
+Batch and orchestration tools
+
+- auto_dispatch_open_tickets
+
+  - Purpose: End-to-end dispatcher: fetch open tickets, sort by highest priority, match, validate, and assign with reason; supports dry-run and streaming progress.
+  - REST used internally: GET /tickets?status=Open, GET /experts?availability=true, GET /experts/{id}, GET /assignments, POST /assignments
+  - Inputs: { limit?: number, priorities?: ["Critical","High","Medium","Low"], modules?: string[], categories?: string[], strategy?: "strict"|"balanced"|"secondary_allowed", dry_run?: boolean }
+  - Output: { dispatched: [{ ticket_id: number, expert_id: string, assignment_id?: number, reason: string, checks_snapshot?: object }], skipped: [{ ticket_id: number, cause: string, checks_snapshot?: object }], stats: { total_open_considered: number, assigned_count: number, skipped_count: number } }
+  - Governance: requires approval
+  - Streaming: emits per-ticket progress events
+  - Cancellation: honors cancellation
+
+- reassign_ticket
+
+  - Purpose: Reassign a ticket with full validation and updated reason (e.g., capacity changes, better match).
+  - REST used internally: GET /tickets/{ticket_id}, GET /assignments?ticket_id=..., POST /assignments, optional PUT /assignments/{assignment_id}/complete if completing previous
+  - Inputs: { ticket_id: number, new_expert_id: string, reason: string, complete_previous?: boolean }
+  - Output: { previous_assignment_id?: number, new_assignment_id: number, reason: string }
+  - Governance: requires approval
+
+Lifecycle and work log tools
+
+- complete_assignment
+
+  - Purpose: Mark an assignment as completed.
+  - REST: PUT /assignments/{assignment_id}/complete
+  - Inputs: { assignment_id: number }
+  - Output: { assignment_id: number, status: "Completed", completed_at: string }
+  - Governance: requires approval
+
+- add_work_log_entry
+
+  - Purpose: Add a work log entry to an assignment for audit and SLA tracking.
+  - REST: POST /assignments/{assignment_id}/work-log
+  - Inputs: { assignment_id: number, message: string, timestamp?: string }
+  - Output: { work_log_id: number, assignment_id: number, message: string, timestamp: string }
+  - Governance: requires approval
+
+Audit and reporting tools
+
+- check_expert_capacity
+
+  - Purpose: Compute remaining capacity for an expert.
+  - REST used internally: GET /experts/{expert_id}, GET /assignments?expert_id=...\&status=Assigned
+  - Inputs: { expert_id: string }
+  - Output: { max_concurrent_tickets: number, current_active_assignments: number, remaining_capacity: number }
+
+- list_assignments
+
+  - Purpose: Read-only access to assignments for audits and dashboards.
+  - REST: GET /assignments[?status=...][\&expert_id=...][\&ticket_id=...][\&limit=...]
+  - Inputs: { status?: "Assigned"|"Completed", expert_id?: string, ticket_id?: number, limit?: number }
+  - Output: [{ assignment_id: number, ticket_id: number, expert_id: string, status: "Assigned"|"Completed", reason: string, created_at: string, completed_at?: string }]
+
+Getters and suggestion tools
+
+- list_open_tickets
+
+  - Purpose: Fetch open tickets, optionally filtered and ordered by highest priority first.
+  - REST: GET /tickets?status=Open[\&priority=...][\&module=...][\&category=...][\&limit=...]
+  - Inputs: { status: "Open", priority?: ["Critical","High","Medium","Low"], modules?: string[], categories?: string[], limit?: number }
+  - Output: [{ ticket_id: number, title: string, description: string, priority: string, status: string, module: string, category: string, complexity?: "Low"|"Medium"|"High", created_at: string }]
+
+- get_expert
+
+  - Purpose: Retrieve full expert profile including skills, experience, current assignments, and capacity.
+  - REST: GET /experts/{expert_id}
+  - Inputs: { expert_id: string }
+  - Output: { ...full expert object including primary_expertise, secondary_expertise, specialization, experience_level, max_concurrent_tickets, current_assignments_count, availability, assignments?: object[] }
+
+- list_available_experts
+
+  - Purpose: Fetch only available experts with optional expertise/experience filters.
+  - REST: GET /experts?availability=true[\&expertise=...][\&experience_level=...]
+  - Inputs: { availability: true, expertise?: string | string[], experience_level?: "Junior"|"Mid"|"Senior" }
+  - Output: [{ expert_id: string, name: string, availability: boolean, primary_expertise: string[], secondary_expertise?: string[], specialization?: string, experience_level: "Junior"|"Mid"|"Senior", max_concurrent_tickets: number, current_assignments_count: number }]
+
+- suggest_experts_for_ticket
+
+  - Purpose: Human-in-the-loop suggestions leveraging backend heuristic.
+  - REST: GET /experts/suggest/{ticket_id}
+  - Inputs: { ticket_id: number }
+  - Output: { suggestions: [{ expert_id: string, score: number, reason: string }] }
+
+Assignment tools
+
+- create_assignment
+
+  - Purpose: Persist an assignment and capture the reason text.
+  - REST: POST /assignments
+  - Inputs: { ticket_id: number, expert_id: string, reason: string }
+  - Output: { assignment_id: number, status: "Assigned", ticket_id: number, expert_id: string, reason: string }
+  - Governance: requires approval
+
+Optional status tool (use only if your backend does not auto-transition)
+
+- update_ticket_status
+
+  - Purpose: Update ticket status if assignment/complete does not implicitly transition.
+  - REST: PUT /tickets/{ticket_id}
+  - Inputs: { ticket_id: number, status: "Open"|"Assigned"|"In Progress"|"Resolved" }
+  - Output: { ticket_id: number, status: string }
+  - Governance: requires approval
+
+Optional MCP prompt
+
+- assignment_reason_template
+
+  - Variables: { ticket_title, ticket_description, ticket_module, ticket_category, ticket_priority, expert_name, primary_expertise, secondary_expertise, specialization, experience_level, capacity_snapshot }
+  - Output: Concise, policy-compliant reason string explaining suitability.
+
+Implementation notes
+
+- Mark side-effecting tools as requires approval: create_assignment, complete_assignment, add_work_log_entry, reassign_ticket, auto_dispatch_open_tickets, update_ticket_status.
+- Streaming: auto_dispatch_open_tickets should stream per-ticket progress events.
+- Cancellation: Long-running batch operations should honor cancellation.
+- Strict JSON schema validation for inputs; outputs must include machine-readable checks/evidence alongside human-readable reason.
+
+How should we structure the tool parameters and responses?
+
+Checkpoint
+
+Compare
+
+Restore
+
+Plan Created
+
+Recommendation: adopt a consistent, typed JSON schema with a standard response envelope across all MCP tools, plus shared “checks” and “evidence” blocks for dispatcher rule compliance. Below are concrete structures for parameters and responses, followed by tool-specific field lists.
+
+Global conventions
+
+- ID types: ticket_id: number; assignment_id: number; expert_id: string
+
+- Timestamps: ISO 8601 (RFC 3339), e.g., 2026-01-22T17:28:45Z
+
+- Enumerations:
+
+  - priority: Critical | High | Medium | Low
+  - experience_level: Junior | Mid | Senior
+  - ticket_status: Open | Assigned | In Progress | Resolved
+  - assignment_status: Assigned | Completed
+  - strategy: strict | balanced | secondary_allowed
+
+- Naming: snake_case for all fields; booleans prefixed by “is_” or clear predicates (availability, dry_run)
+
+- Side effects: tools that write must accept idempotency_key (string) to prevent duplicates; include governance “requires approval” in the registry, not payload
+
+Standard response envelope (use this for all tools)
+
+- success: boolean
+
+- data: object | array | null
+
+- error: object | null
+
+  - code: string (e.g., VALIDATION_ERROR, RULE_VIOLATION, CAPACITY_EXCEEDED, NOT_FOUND, CONFLICT, INTERNAL_ERROR)
+  - message: string
+  - violations: array of { field?: string, rule?: string, detail: string } (optional)
+  - retryable: boolean (optional)
+  - hint: string (optional)
+
+- meta: object
+
+  - version: string (e.g., “1.0”)
+  - correlation_id: string
+  - request_id: string (from backend if available)
+  - generated_at: string (timestamp)
+  - sources: array of strings (REST endpoints used internally)
+  - performance: { duration_ms: number } (optional)
+  - warnings: array of strings (optional)
+
+Shared checks/evidence blocks (for matching/validation and batch snapshots)
+
+- checks: object
+
+  - availability: boolean
+  - open_status: boolean
+  - priority_rank: number
+  - primary_expertise_match: boolean
+  - secondary_expertise_match: boolean
+  - specialization_match: boolean
+  - experience_sufficient: boolean
+  - capacity_available: boolean
+
+- evidence: object
+
+  - matched_fields: array of strings (e.g., [“module:SAP MM”, “category:Procurement”])
+  - keywords: array of strings (e.g., tokenized from title/description)
+  - scoring_breakdown?: object (optional)
+
+Tool-specific schemas
+
+1. match_ticket_to_expert
+
+- Input:
+
+  - ticket_id: number (required)
+  - strategy: enum (optional; default “balanced”)
+
+- Output data:
+
+  - expert_id: string
+  - score: number
+  - reason: string
+  - checks: checks object (above)
+  - evidence: evidence object (above)
+
+- Envelope: standard response envelope
+
+2. validate_assignment_rules
+
+- Input:
+
+  - ticket_id: number (required)
+  - expert_id: string (required)
+
+- Output data:
+
+  - allowed: boolean
+  - violations: array of { rule: string, detail: string }
+  - reason_hint: string (optional)
+  - checks: checks object (optional but recommended)
+
+- Envelope: standard
+
+3. auto_dispatch_open_tickets (requires approval; streams allowed)
+
+- Input:
+
+  - limit: number (optional; >0)
+  - priorities: array of enum (optional; default [Critical, High, Medium, Low])
+  - modules: array of string (optional)
+  - categories: array of string (optional)
+  - strategy: enum (optional; default “balanced”)
+  - dry_run: boolean (optional; default false)
+  - idempotency_key: string (optional)
+
+- Output data:
+
+  - dispatched: array of { ticket_id: number, expert_id: string, assignment_id?: number, reason: string, checks_snapshot?: object }
+  - skipped: array of { ticket_id: number, cause: string, checks_snapshot?: object, violations?: array }
+  - stats: { total_open_considered: number, assigned_count: number, skipped_count: number }
+
+- meta additions:
+
+  - dry_run: boolean
+  - streamed: boolean (true if streaming enabled)
+
+- Envelope: standard
+
+- Stream event shape (when streaming):
+
+  - event_type: string (e.g., “ticket_evaluated”, “assignment_created”, “ticket_skipped”)
+  - ticket_id: number
+  - stage: string (e.g., “matched”, “validated”, “assigned”)
+  - data: object (subset of output for that ticket)
+  - error: object|null (same error shape)
+
+4. reassign_ticket (requires approval)
+
+- Input:
+
+  - ticket_id: number (required)
+  - new_expert_id: string (required)
+  - reason: string (required)
+  - complete_previous: boolean (optional; default false)
+  - idempotency_key: string (optional)
+
+- Output data:
+
+  - previous_assignment_id: number (optional)
+  - new_assignment_id: number
+  - reason: string
+
+- Envelope: standard
+
+5. complete_assignment (requires approval)
+
+- Input:
+
+  - assignment_id: number (required)
+  - idempotency_key: string (optional)
+
+- Output data:
+
+  - assignment_id: number
+  - status: “Completed”
+  - completed_at: string (timestamp)
+
+- Envelope: standard
+
+6. add_work_log_entry (requires approval)
+
+- Input:
+
+  - assignment_id: number (required)
+  - message: string (required)
+  - timestamp: string (optional; server will default to now if omitted)
+  - idempotency_key: string (optional)
+
+- Output data:
+
+  - work_log_id: number
+  - assignment_id: number
+  - message: string
+  - timestamp: string
+
+- Envelope: standard
+
+7. check_expert_capacity
+
+- Input:
+  - expert_id: string (required)
+
+- Output data:
+
+  - max_concurrent_tickets: number
+  - current_active_assignments: number
+  - remaining_capacity: number
+
+- Envelope: standard
+
+8. list_assignments
+
+- Input:
+
+  - status: enum (optional)
+  - expert_id: string (optional)
+  - ticket_id: number (optional)
+  - limit: number (optional; >0)
+  - cursor: string (optional; for pagination)
+
+- Output data (data is array):
+
+  - items: array of { assignment_id: number, ticket_id: number, expert_id: string, status: enum, reason: string, created_at: string, completed_at?: string }
+  - page_info: { total?: number, next_cursor?: string }
+
+- Envelope: standard
+
+9. list_open_tickets
+
+- Input:
+
+  - status: “Open” (required; fixed)
+  - priority: array of enum (optional)
+  - modules: array of string (optional)
+  - categories: array of string (optional)
+  - limit: number (optional; >0)
+  - cursor: string (optional)
+
+- Output data (data is array):
+
+  - items: array of { ticket_id: number, title: string, description: string, priority: enum, status: string, module: string, category: string, complexity?: “Low”|“Medium”|“High”, created_at: string }
+  - page_info: { total?: number, next_cursor?: string }
+
+- Envelope: standard
+
+10. get_expert
+
+- Input:
+  - expert_id: string (required)
+
+- Output data:
+
+  - expert_id: string
+  - name: string
+  - availability: boolean
+  - primary_expertise: array of string
+  - secondary_expertise: array of string (optional)
+  - specialization: string (optional)
+  - experience_level: enum
+  - max_concurrent_tickets: number
+  - current_assignments_count: number
+  - assignments: array (optional; summarize active assignments)
+
+- Envelope: standard
+
+11. list_available_experts
+
+- Input:
+
+  - availability: true (required; fixed)
+  - expertise: string | array of string (optional)
+  - experience_level: enum (optional)
+  - modules: array of string (optional)
+  - limit: number (optional)
+  - cursor: string (optional)
+
+- Output data (data is array):
+
+  - items: array of { expert_id: string, name: string, availability: boolean, primary_expertise: array of string, secondary_expertise?: array of string, specialization?: string, experience_level: enum, max_concurrent_tickets: number, current_assignments_count: number }
+  - page_info: { total?: number, next_cursor?: string }
+
+- Envelope: standard
+
+12. suggest_experts_for_ticket
+
+- Input:
+  - ticket_id: number (required)
+- Output data:
+  - suggestions: array of { expert_id: string, score: number, reason: string }
+- Envelope: standard
+
+13. create_assignment (requires approval)
+
+- Input:
+
+  - ticket_id: number (required)
+  - expert_id: string (required)
+  - reason: string (required)
+  - idempotency_key: string (optional)
+
+- Output data:
+
+  - assignment_id: number
+  - status: “Assigned”
+  - ticket_id: number
+  - expert_id: string
+  - reason: string
+  - created_at: string
+
+- Envelope: standard
+
+14. update_ticket_status (optional; requires approval)
+
+- Input:
+
+  - ticket_id: number (required)
+  - status: enum (required)
+  - idempotency_key: string (optional)
+
+- Output data:
+
+  - ticket_id: number
+  - status: enum
+  - updated_at: string
+
+- Envelope: standard
+
+15. assignment_reason_template (prompt)
+
+- Input variables:
+
+  - ticket_title: string
+  - ticket_description: string
+  - ticket_module: string
+  - ticket_category: string
+  - ticket_priority: enum
+  - expert_name: string
+  - primary_expertise: array of string
+  - secondary_expertise: array of string (optional)
+  - specialization: string (optional)
+  - experience_level: enum
+  - capacity_snapshot: { max_concurrent_tickets: number, current_active_assignments: number, remaining_capacity: number }
+
+- Output:
+  - text: string (concise policy-compliant reason)
+
+Error and validation patterns
+
+- Use the standard error object for all tools; include violations for rule breaches (e.g., capacity_exceeded → violation { rule: “max_concurrent_tickets”, detail: “Expert already at capacity” })
+- Always include meta.sources listing REST endpoints invoked (e.g., [“GET /tickets?status=Open”, “GET /experts?availability=true”, “POST /assignments”])
+- For validation tools and skipped batches, attach checks and violations to aid diagnosis
+
+Governance and idempotency
+
+- Tools that write: include idempotency_key to prevent duplicate assignment or duplicate work logs; registry marks these tools as requires approval
+- Batch (auto_dispatch) dry_run must not perform writes; meta.dry_run: true
+
+Pagination
+
+- For list_* tools, return page_info.next_cursor when partial results are provided; accept cursor on subsequent calls
+
+With these structures, your MCP tools will be self-describing, auditable, and consistent with dispatcher rules and your REST API. If you want, I can provide JSON Schema drafts (.json files) for each tool to drop into your MCP server.
+
+What would be the most useful tools for an AI dispatcher?
+
+Checkpoint
+
+Compare
+
+Restore
+
+Plan Created
+
+Prioritized tool set for an AI dispatcher
+
+Core dispatch (must-have)
+
+- list_open_tickets
+  - Why: Starting point to pull only Open incidents, optionally filtered and ordered by priority, aligning with “highest priority first”.
+- list_available_experts
+  - Why: Ensures only available experts are considered; supports expertise/experience filters to narrow candidate pool.
+- match_ticket_to_expert
+  - Why: Encodes dispatcher rules (primary/secondary expertise, specialization keywords, experience vs complexity, capacity) to compute best match with checks/evidence for auditability.
+- validate_assignment_rules
+  - Why: Guardrail before committing; catches capacity, status, and rule violations for safe automation.
+- create_assignment (requires approval)
+  - Why: Commits the decision and captures the reason; mandatory to persist the assignment per governance rules.
+- auto_dispatch_open_tickets (requires approval; streaming/cancellable)
+  - Why: Batch mode that implements the end-to-end flow at scale with dry-run for safe testing; most efficient for unattended operation.
+
+Lifecycle and progress (strongly recommended)
+
+
+
+==========================================
+
+Live operational data (top priority)
+
+- Open tickets feed
+
+  - URI: GET [](http://localhost:5001/api/tickets?status=Open%5B\&priority=...%5D%5B\&module=...%5D%5B\&category=...%5D%5B\&limit=...%5D%5B\&cursor=...%5D)[http://localhost:5001/api/tickets?status=Open[\&priority=...][\&module=...][\&category=...][\&limit=...][\&cursor=...]](http://localhost:5001/api/tickets?status=Open%5B\&priority=...%5D%5B\&module=...%5D%5B\&category=...%5D%5B\&limit=...%5D%5B\&cursor=...%5D)
+  - Fields: ticket_id, title, description, priority, status, module, category, complexity, created_at
+  - Notes: order by highest priority first; paginate; cache TTL short (e.g., 5–15s)
+
+- Available experts feed
+
+  - URI: GET [](http://localhost:5001/api/experts?availability=true%5B\&expertise=...%5D%5B\&experience_level=...%5D%5B\&limit=...%5D%5B\&cursor=...%5D)[http://localhost:5001/api/experts?availability=true[\&expertise=...][\&experience_level=...][\&limit=...][\&cursor=...]](http://localhost:5001/api/experts?availability=true%5B\&expertise=...%5D%5B\&experience_level=...%5D%5B\&limit=...%5D%5B\&cursor=...%5D)
+  - Fields: expert_id, name, availability, primary_expertise, secondary_expertise, specialization, experience_level, max_concurrent_tickets, current_assignments_count
+  - Notes: pre-filter by module/expertise to reduce match search space
+
+- Active assignments
+
+  - URI: GET [](http://localhost:5001/api/assignments?status=Assigned%5B\&expert_id=...%5D%5B\&ticket_id=...%5D%5B\&limit=...%5D%5B\&cursor=...%5D)[http://localhost:5001/api/assignments?status=Assigned[\&expert_id=...][\&ticket_id=...][\&limit=...][\&cursor=...]](http://localhost:5001/api/assignments?status=Assigned%5B\&expert_id=...%5D%5B\&ticket_id=...%5D%5B\&limit=...%5D%5B\&cursor=...%5D)
+  - Fields: assignment_id, ticket_id, expert_id, status, reason, created_at
+  - Notes: used for capacity checks and conflict detection
+
+- Dashboard stats snapshot
+
+  - URI: GET [](http://localhost:5001/api/dashboard/stats)<http://localhost:5001/api/dashboard/stats>
+  - Fields: totals by priority/status, expert availability counts, distribution metrics
+  - Notes: good for global throttling and sanity checks before batch dispatch
+
+=======================================================================================
+
+Run instructions:
+
+1. Install dependencies: pip install -r requirements.txt
+
+2. Start the REST API (terminal 1): python main.py
+
+   - Serves at [](http://localhost:8000)<http://localhost:8000>
+   - OpenAPI: [](http://localhost:8000/docs)<http://localhost:8000/docs>
+
+3. Start the MCP server (terminal 2): API_BASE_URL=[](http://localhost:8000/api)<http://localhost:8000/api> python3 mcp_server/server.py
+
+MCP client config example (Claude Desktop): { "mcpServers": { "ticket-dispatcher": { "command": "python3", "args": ["mcp_server/server.py"], "env": { "API_BASE_URL": "[](http://localhost:8000/api)<http://localhost:8000/api>" } } } }
+
+The MCP server exposes tools:
+
+- list_open_tickets
+- list_available_experts
+- match_ticket_to_expert
+- validate_assignment_rules
+- create_assignment
+- auto_dispatch_open_tickets
+
+All updates are committed to the working directory and ready for use.
+
+**
+Optional MCP protocol test (if an MCP client is available)
+
+- If your environment has an MCP client (e.g., Claude Desktop/VS Code extension) configured:
+
+  - Register server: { "mcpServers": { "ticket-dispatcher": { "command": "python3", "args": ["mcp_server/server.py"], "env": { "API_BASE_URL": "[](http://localhost:8000/api)<http://localhost:8000/api>" } } } }
+  - From the client, invoke tools in the same order: list_open_tickets → list_available_experts → match_ticket_to_expert → validate_assignment_rules → auto_dispatch_open_tickets (dry-run)
+  - Verify the standard response envelope for each: { success, data, error, meta }
+
