@@ -721,3 +721,242 @@ Optional MCP protocol test (if an MCP client is available)
   - From the client, invoke tools in the same order: list_open_tickets → list_available_experts → match_ticket_to_expert → validate_assignment_rules → auto_dispatch_open_tickets (dry-run)
   - Verify the standard response envelope for each: { success, data, error, meta }
 
+=============================
+
+I can help you test and debug your MCP server! Let me first check what's currently in place and then provide a comprehensive testing strategy.
+
+Cline read 1 file:
+
+scripts/test_mcp_tools.py
+
+Let me analyze the entire conversation chronologically to create a comprehensive summary:
+
+1. __Initial Context__: The conversation was resumed from a previous session that had run out of context. A summary was provided indicating:
+
+   - Objective: Wrap existing FastAPI Ticket Dispatcher API with an MCP server using FastMCP
+   - Implementation: Created mcp_server/server.py with FastMCP tools (list_open_tickets, list_available_experts, match_ticket_to_expert, validate_assignment_rules, create_assignment, auto_dispatch_open_tickets)
+   - Created mcp_server/utils/http.py with httpx client utilities
+   - Created scripts/test_mcp_tools.py for smoke testing
+   - Problem encountered: Installing fastmcp caused dependency conflicts (anyio 4.12.1, starlette 0.52.1 incompatible with FastAPI 0.104.1)
+   - Previous approach: Attempted to run inline Python runner to test workflows via REST API directly
+   - Last step before interruption: Command to run inline smoke tests was sent but no result received
+
+2. __Task Resumption__: User asked "How can we test that our MCP server is working correctly? Create test scripts to validate MCP tool functionality. Help me debug any MCP server issues"
+
+3. __Current Mode__: PLAN MODE - I need to gather information and create a testing plan
+
+4. __Files Read__:
+
+   - scripts/test_mcp_tools.py: Contains async test script that imports MCP tool functions directly and tests them sequentially
+
+5. __Key Technical Details__:
+
+   - FastAPI service running on [](http://localhost:8000)<http://localhost:8000>
+   - MCP server tools wrapping REST API endpoints
+   - Dispatcher rules: open-only, availability-only, highest-priority-first, primary expertise match, experience vs complexity, capacity limits
+   - Response envelopes with success/error structure
+   - Tools: list_open_tickets, list_available_experts, match_ticket_to_expert, validate_assignment_rules, create_assignment, auto_dispatch_open_tickets
+
+6. __Current State__:
+
+   - MCP server code exists in mcp_server/
+   - Test script exists but may have dependency issues (imports fastmcp)
+   - Need to verify if MCP server can run and test its functionality
+   - User wants test scripts and debugging help
+
+7. __User's Latest Request__: "How can we test that our MCP server is working correctly? Create test scripts to validate MCP tool functionality. Help me debug any MCP server issues"
+
+8. __Next Steps Needed__:
+
+   - Create comprehensive testing plan
+   - Address dependency conflicts
+   - Provide multiple testing approaches (direct import vs REST API simulation vs MCP client)
+   - Debug any issues
+
+Cline is condensing the conversation:
+
+1. Primary Request and Intent: - User wants to test the MCP server implementation to verify it's working correctly - User needs test scripts to validate MCP tool functionality - User needs help debugging any MCP server issues - Latest message verbatim: "How can we test that our MCP server is working correctly? Create test scripts to validate MCP tool functionality. Help me debug any MCP server issues" 2. Key Technical Concepts: - Model Context Protocol (MCP) server using FastMCP library - FastAPI REST backend at http://localhost:8000/api - MCP tools that wrap REST API endpoints with dispatcher rule enforcement - Dispatcher rules: open-only tickets, availability-only experts, highest-priority-first, primary/secondary expertise matching, experience vs complexity validation, capacity limits - Response envelopes: success/error structure with meta.sources for traceability - Six MCP tools: list_open_tickets, list_available_experts, match_ticket_to_expert, validate_assignment_rules, create_assignment, auto_dispatch_open_tickets - Dependency conflict issue: fastmcp requires anyio 4.x and starlette 0.52.x, which conflicts with FastAPI 0.104.1 (requires anyio<4 and starlette<0.28) 3. Files and Code Sections: - @workspace:mcp_server/server.py - FastMCP application with 6 tools - Implements dispatcher rule checks and validation - Uses httpx client from utils/http.py to call REST API - Tools include pagination handling, rule validation, dry_run support - @workspace:mcp_server/utils/http.py - httpx AsyncClient builder with configurable base URL (default: http://localhost:8000/api) - envelope_success/envelope_error response formatters - api_get/api_post wrappers - @workspace:scripts/test_mcp_tools.py - Imports MCP tool functions directly from mcp_server.server - Tests all 5 main tools sequentially with real data - Currently has import dependency on fastmcp which may cause conflicts - Code snippet: ```python from mcp_server.server import ( list_open_tickets, list_available_experts, match_ticket_to_expert, validate_assignment_rules, auto_dispatch_open_tickets, ) ``` - @workspace:main.py - FastAPI application running on port 8000 - Includes routers for tickets, experts, assignments, dashboard - Health endpoint at /api/dashboard/health and /health - @workspace:requirements.txt - Contains fastapi==0.104.1, uvicorn, pydantic, httpx, fastmcp - Dependency conflict: fastmcp pulls incompatible versions 4. Problem Solving: - Previous session encountered dependency conflicts when installing fastmcp - Attempted workaround: inline Python runner that mimics MCP tool logic via direct REST calls (avoiding fastmcp import) - Last command execution was interrupted before completion - Need to verify FastAPI server is running - Need to test MCP tools without breaking existing API due to dependency conflicts 5. Pending Tasks: - Verify FastAPI server health - Create comprehensive test strategy for MCP server - Address dependency conflicts (fastmcp vs FastAPI version incompatibility) - Provide multiple testing approaches: 1. Direct Python import test (may have dependency issues) 2. REST API simulation test (safe, no fastmcp import) 3. MCP client test (proper MCP protocol test if dependencies resolved) - Debug any issues that arise during testing - Document test results and findings 6. Task Evolution: - Original Task: Build MCP server wrapping FastAPI Ticket Dispatcher, enforcing assignment rules, exposing tools for dispatcher workflows, then test the implementation - Task Modifications: - In previous session, attempted to test but encountered dependency conflicts - Pivoted to inline REST-based testing to avoid dependency issues - Session was interrupted before tests completed - Current Active Task: "How can we test that our MCP server is working correctly? Create test scripts to validate MCP tool functionality. Help me debug any MCP server issues" - Context for Changes: Session resumption after interruption; user now explicitly asking for testing strategy and debugging help 7. Current Work: - Just read scripts/test_mcp_tools.py which contains existing test script - In PLAN MODE, need to formulate comprehensive testing plan - Must address known dependency conflict issue (fastmcp vs FastAPI 0.104.1) - Need to provide user with multiple testing options and debugging strategy 8. Next Step: - Respond to user with comprehensive testing plan using plan_mode_respond tool - Testing plan should include: 1. Verification that FastAPI server is running 2. Three testing approaches with pros/cons 3. Dependency conflict resolution options 4. Step-by-step testing instructions 5. Debugging checklist for common issues - User can then choose approach and toggle to ACT MODE for implementation 9. Required Files: - @workspace:scripts/test_mcp_tools.py - @workspace:mcp_server/server.py - @workspace:mcp_server/utils/http.py - @workspace:requirements.txt‎
+
+Checkpoint
+
+Compare
+
+Restore
+
+I'll now present a comprehensive testing plan for the MCP server based on the context and files I've reviewed.
+
+Plan Created
+
+## MCP Server Testing Plan
+
+Based on my analysis of your MCP server implementation, I've identified the key issue and prepared multiple testing approaches.
+
+### Critical Issue: Dependency Conflict
+
+__Problem:__ `fastmcp` requires `anyio>=4.0` and `starlette>=0.52.x`, but `fastapi==0.104.1` requires `anyio<4` and `starlette<0.28`. This creates an incompatible dependency tree that prevents both from being installed simultaneously.
+
+__Impact:__ The test script `scripts/test_mcp_tools.py` imports directly from `mcp_server.server`, which requires `fastmcp`. This will fail until the dependency conflict is resolved.
+
+---
+
+## Testing Approaches (3 Options)
+
+### __Option 1: REST API Simulation Test__ ⭐ RECOMMENDED
+
+__Best for:__ Quick validation without resolving dependencies
+
+Create a standalone test that simulates MCP tool logic by calling the REST API directly, bypassing `fastmcp` imports entirely.
+
+__Pros:__
+
+- No dependency conflicts
+- Tests the core business logic
+- Fast to implement and run
+- Validates API integration
+
+__Cons:__
+
+- Doesn't test actual MCP protocol
+- Skips MCP server runtime behavior
+
+__Implementation:__ Create `scripts/test_rest_simulation.py` that uses httpx to call API endpoints and applies dispatcher rules manually
+
+---
+
+### __Option 2: Fix Dependencies + Import Test__
+
+__Best for:__ Testing MCP tools as Python functions
+
+Resolve the dependency conflict, then use the existing `scripts/test_mcp_tools.py`.
+
+__Resolution strategies:__
+
+1. __Upgrade FastAPI:__ `pip install fastapi>=0.115.0` (supports starlette>=0.52.x)
+2. __Use compatible versions:__ Downgrade fastmcp or find compatible version combinations
+3. __Separate environments:__ Run FastAPI server in one venv, MCP server in another
+
+__Pros:__
+
+- Tests actual MCP tool functions
+- Uses existing test script
+- Validates tool logic directly
+
+__Cons:__
+
+- Requires dependency resolution
+- Still doesn't test MCP protocol transport
+- May break existing FastAPI setup
+
+---
+
+### __Option 3: Full MCP Client Test__
+
+__Best for:__ End-to-end MCP protocol validation
+
+Run the MCP server with `python mcp_server/server.py` (stdio mode) and connect with an MCP client.
+
+__Pros:__
+
+- Tests complete MCP protocol
+- Validates stdio transport
+- Real-world usage scenario
+
+__Cons:__
+
+- Most complex setup
+- Requires MCP client (Claude Desktop, or custom client)
+- Still needs dependency resolution
+
+---
+
+## Recommended Testing Workflow
+
+### Phase 1: Immediate Validation (Option 1)
+
+1. __Verify FastAPI server health__
+
+   ```bash
+   curl http://localhost:8000/health
+   ```
+
+2. __Run REST simulation test__
+
+   - Create standalone test script
+   - Call API endpoints directly
+   - Apply dispatcher rules in test code
+   - Validate results match expected behavior
+
+### Phase 2: Dependency Resolution (if needed)
+
+1. __Assess impact__ of upgrading FastAPI to >=0.115.0
+2. __Test in isolated environment__ first
+3. __Upgrade and verify__ existing API still works
+
+### Phase 3: Full MCP Testing (Option 3)
+
+1. __Run MCP server__ in stdio mode
+2. __Connect with MCP client__ (e.g., Claude Desktop)
+3. __Invoke tools__ through MCP protocol
+4. __Verify responses__ match expectations
+
+---
+
+## Debugging Checklist
+
+__If FastAPI server fails:__
+
+- [ ] Check if port 8000 is already in use: `lsof -i :8000`
+- [ ] Verify database exists: `ls -la ticket_dispatcher.db`
+- [ ] Check server logs for startup errors
+- [ ] Test health endpoint: `curl http://localhost:8000/health`
+
+__If MCP tools fail:__
+
+- [ ] Verify API base URL is correct (default: [](http://localhost:8000/api)<http://localhost:8000/api>)
+- [ ] Check API returns expected data structure
+- [ ] Validate ticket/expert IDs exist in database
+- [ ] Confirm open tickets and available experts exist
+- [ ] Review dispatcher rule violations in responses
+
+__If dependency installation fails:__
+
+- [ ] Check Python version (requires 3.8+)
+- [ ] Try upgrading pip: `pip install --upgrade pip`
+- [ ] Use virtual environment to isolate dependencies
+- [ ] Consider separate venvs for FastAPI and MCP servers
+
+---
+
+## Next Steps
+
+I recommend starting with __Option 1 (REST API Simulation)__ because:
+
+1. No dependency conflicts to resolve
+2. Quick to implement and run
+3. Validates core dispatcher logic
+4. FastAPI server can remain unchanged
+
+After validating the core logic works correctly, you can decide whether to:
+
+- Upgrade dependencies for full MCP testing (Option 2/3)
+- Keep the REST simulation as your primary test suite
+- Use both approaches for different testing needs
+
+__Ready to proceed?__ Please toggle to
+
+Act Mode (⌘⇧A) and I'll implement the REST simulation test script along with server health veri
+
+===========
+
+### __Verify the Connection__
+
+Once configured, you should see your MCP server tools available in Cline:
+
+- `list_open_tickets` - Fetch open tickets with filters
+- `list_available_experts` - Get available experts
+- `match_ticket_to_expert` - Find best expert for a ticket
+- `validate_assignment_rules` - Check if assignment is allowed
+- `create_assignment` - Assign ticket to expert
+- `auto_dispatch_open_tickets` - Auto-dispatch multiple tickets
+
+You can test by asking Cline something like: "Use the list_open_tickets tool to show me all high priority open tickets"
